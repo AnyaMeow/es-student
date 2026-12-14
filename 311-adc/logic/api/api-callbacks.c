@@ -191,9 +191,21 @@ static void cmd_tm_stop(const command_t *command) {
     printf("telemetry: stopped\n");
 }
 
+static void cmd_charge_on(const command_t *command) {
+    platform_charge_set(true);
+    printf("charge: on\n");
+}
+
+static void cmd_charge_off(const command_t *command) {
+    platform_charge_set(false);
+    printf("charge: off\n");
+}
+
 const api_command_t api_commands[] = {
     { "info", "device passport", cmd_info },
     { "get_voltage", "voltage on GP26, ADC input 0", cmd_get_voltage },
+    { "charge_on", "drive GP22 high", cmd_charge_on },
+    { "charge_off", "drive GP22 low", cmd_charge_off },
     { "get_temp", "chip temperature, degrees Celsius", cmd_get_temp },
     { "tm_start", "start telemetry: tm_start [<period_ms>]", cmd_tm_start },
     { "tm_stop", "stop telemetry", cmd_tm_stop },

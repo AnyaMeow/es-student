@@ -1,0 +1,77 @@
+задание: 3.2.1
+проект: 321-audio-recorder
+устройство: 2e8a:000a
+серийный номер: 5303284740E0551C
+порт: COM5
+начало: 2026-12-12T01:23:37
+   0.000 --> 
+   0.505 --> help
+   0.506 <-- help
+   0.506 <-- help             list of commands
+   0.506 <-- info             device passport
+   0.506 <-- get_voltage      voltage on GP26, ADC input 0
+   0.506 <-- charge_on        drive GP22 high
+   0.506 <-- charge_off       drive GP22 low
+   0.506 <-- get_temp         chip temperature, degrees Celsius
+   0.506 <-- tm_start         start telemetry: tm_start [<period_ms>]
+   0.507 <-- tm_stop          stop telemetry
+   0.507 <-- uptime           time since reset
+   0.507 <-- led_enable       turn the LED on
+   0.507 <-- led_disable      turn the LED off
+   0.507 <-- led_blink        blink the LED
+   0.507 <-- led_period       set blink period: led_period <period_ms>
+   0.507 <-- timer_blink_start blink led by timer: timer_blink_start <period_ms>
+   0.507 <-- timer_blink_stop stop timer blink, number of toggles
+   0.507 <-- button           button state and press count
+   0.507 <-- pi_start         start pi calculation: pi_start [<terms>]
+   0.567 <-- pi               pi calculation status or result
+   0.567 <-- profiling        show stopwatch statistics
+   0.567 <-- profiling_reset  reset stopwatch statistics
+   1.516 --> info
+   1.578 <-- info
+   1.578 <-- name: es-recorder
+   1.578 <-- version: 1.0.0
+   1.578 <-- project: 321-audio-recorder
+   1.578 <-- repo: https://github.com/klimastrodynamics/es-student
+   1.578 <-- board: pico
+   1.578 <-- serial: 5303284740E0551C
+   1.578 <-- chip: manufacturer 0x927, part 0x0002, revision 2
+   1.578 <-- pico-sdk: 2.3.0
+   2.525 --> timer_blink_start 250
+   2.589 <-- timer_blink_start 250
+   2.589 <-- timer_blink: started, period 250 ms
+   3.541 --> pi_start 3000000
+   3.603 <-- pi_start 3000000
+   3.604 <-- pi: started, 3000000 terms
+   4.552 --> uptime
+   4.614 <-- uptime
+   4.614 <-- uptime: 18015 ms
+   5.562 --> info
+   5.625 <-- info
+   5.625 <-- name: es-recorder
+   5.625 <-- version: 1.0.0
+   5.625 <-- project: 321-audio-recorder
+   5.626 <-- repo: https://github.com/klimastrodynamics/es-student
+   5.626 <-- board: pico
+   5.626 <-- serial: 5303284740E0551C
+   5.626 <-- chip: manufacturer 0x927, part 0x0002, revision 2
+   5.626 <-- pico-sdk: 2.3.0
+   6.573 --> pi
+   6.637 <-- pi
+   6.637 <-- pi: running
+   8.596 --> timer_blink_stop
+   8.660 <-- timer_blink_stop
+   8.660 <-- timer_blink: stopped, 24 toggles
+   9.611 --> timer_blink_start 100
+   9.674 <-- timer_blink_start 100
+   9.674 <-- timer_blink: started, period 100 ms
+  11.636 --> timer_blink_stop
+  11.699 <-- timer_blink_stop
+  11.699 <-- timer_blink: stopped, 20 toggles
+  12.653 --> timer_blink_start 5
+  12.716 <-- timer_blink_start 5
+  12.716 <-- error: period_ms must be 10..60000
+  13.160 --> timer_blink_start
+  13.221 <-- timer_blink_start
+  13.221 <-- error: usage timer_blink_start <period_ms>
+итог: отправлено кадров 13, принято строк 57

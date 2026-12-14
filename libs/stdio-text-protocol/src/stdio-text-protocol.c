@@ -1,24 +1,19 @@
 #include "stdio-text-protocol/stdio-text-protocol.h"
 
-#include <stdio.h> // for printf()
+#include <stdio.h>
 
 #include "pico/stdlib.h"
 
-static char line_buffer[STDIO_TEXT_PROTOCOL_LINE_SIZE];
-static command_t command;
-static bool name_is_filled;
+static char line[STDIO_TEXT_PROTOCOL_LINE_SIZE];
+static uint32_t line_length;
+static bool line_overflow;
 static bool echo_line_open;
-static uint line_length;
-static uint argument_number;
+static command_t command;
 
 void stdio_text_protocol_init(void) {
     line_length = 0;
-    argument_number = 0;
-    name_is_filled = false;
+    line_overflow = false;
     echo_line_open = false;
-    command.argc = 0;
-    command.truncated = false;
-    line_buffer[0] = '\0';
 }
 
 void stdio_text_protocol_end_echo_line(void) {
@@ -28,94 +23,81 @@ void stdio_text_protocol_end_echo_line(void) {
     }
 }
 
-const command_t *stdio_text_protocol_handle(void) {
-    if (line_length == 0) {
-        command.truncated = false;
-    }
-
-    // Чтение символа без ожидания; нет символа - возвращаем NULL
+static const command_t *read_command(bool keep_tail) {
     int symbol = getchar_timeout_us(0);
     if (symbol == PICO_ERROR_TIMEOUT) {
         return NULL;
     }
-    // конец строки (передан \r, \n или \r\n)
+
     if (symbol == '\r' || symbol == '\n') {
-        putchar('\n');
-        echo_line_open = false;
-        // пустую строку - пропускаем
-        if (line_length == 0) {
+        if (line_length == 0 && !line_overflow) {
             return NULL;
         }
-        /* Обработка строки */
-        line_buffer[line_length] = '\0';
-        // 1. Заменить все пробелы в строке 
-        for (int i = 0; i < line_length; ++i) {
-            if (line_buffer[i] == ' ') {
-                line_buffer[i] = '\0';
+
+        putchar('\n');
+        echo_line_open = false;
+        line[line_length] = '\0';
+        command = (command_t){.truncated = line_overflow};
+        line_length = 0;
+        line_overflow = false;
+
+        char *word = line;
+        while (*word != '\0') {
+            if (*word == ' ') {
+                ++word;
+                continue;
             }
-        }
-        // 2. Разбиение команды на слова
-        for (int i = 0; i < line_length; ++i) {
-            if (line_buffer[i] != '\0' && (i == 0 || line_buffer[i - 1] == '\0')) {
-                if (name_is_filled == false) {
-                    command.name = &line_buffer[i];
-                    name_is_filled = true;
-                } else {
-                    if (argument_number < STDIO_TEXT_PROTOCOL_MAX_ARGS) {
-                        command.argv[argument_number] = &line_buffer[i];
-                        ++argument_number;
-                    } else {
-                        command.truncated = true;
-                    }
+            if (command.name == NULL) {
+                command.name = word;
+            } else if (command.argc < STDIO_TEXT_PROTOCOL_MAX_ARGS) {
+                command.argv[command.argc++] = word;
+            } else {
+                command.truncated = true;
+                break;
+            }
+
+            while (*word != '\0' && *word != ' ') {
+                ++word;
+            }
+            if (*word == ' ') {
+                *word++ = '\0';
+                if (keep_tail && command.argc == STDIO_TEXT_PROTOCOL_MAX_ARGS) {
+                    command.tail = word;
+                    break;
                 }
             }
         }
-
-        if (name_is_filled == false) {
-            line_length = 0;
-            name_is_filled = false;
-            command.argc = argument_number;
-            argument_number = 0;
-            return NULL;
-        }
-
-        line_length = 0;
-        name_is_filled = false;
-        command.argc = argument_number;
-        argument_number = 0;
-        return &command;
+        return command.name == NULL ? NULL : &command;
     }
-    // Получен Backspace: убираем последнй символ и стираем его на экране
+
     if (symbol == 0x08 || symbol == 0x7f) {
-        command.truncated = false;
         if (line_length > 0) {
-            line_buffer[line_length - 1] = '\0';
             --line_length;
-            printf("%s", "\b \b");
-            echo_line_open = true;
-            return NULL;
-        } else {
-            return NULL;
-        }
-    }
-    // Получен валидный печатный символ
-    // Кладем в буфер и повторяем в терминал
-    if (line_length + 1 < STDIO_TEXT_PROTOCOL_LINE_SIZE) {
-        if (symbol >= 0x20 && symbol <= 0x7e) {
-            line_buffer[line_length] = (char)symbol;
-            ++line_length;
-            putchar(symbol);
+            line_overflow = false;
+            printf("\b \b");
             echo_line_open = true;
         }
-        // ошибка в api: введен неправильный символ
         return NULL;
     }
-    // Буфер полон: печатаем строку как переполненую
-    if (line_length + 1 >= STDIO_TEXT_PROTOCOL_LINE_SIZE && line_length == 63 && (symbol >= 0x20 && symbol <= 0x7e)) {
-        command.truncated = true;
-        // ошибка в api: строка переполнена
+
+    if (symbol < 0x20 || symbol > 0x7e) {
         return NULL;
+    }
+
+    if (line_length < STDIO_TEXT_PROTOCOL_LINE_SIZE - 1) {
+        line[line_length++] = (char)symbol;
+        putchar(symbol);
+        echo_line_open = true;
     } else {
-        return NULL;
+        line_overflow = true;
     }
+    return NULL;
+}
+
+const command_t *stdio_text_protocol_handle(void) {
+    return read_command(false);
+}
+
+const command_t *stdio_text_protocol_handle_with_tail(void) {
+    return read_command(true);
 }
